@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liber Umra</title>
+<meta name="theme-color" content="#0b0a08">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0a08;
+  --panel:#141210;
+  --panel-2:#1b1814;
+  --gold:#b8934a;
+  --gold-dim:#6b5730;
+  --text:#e8e3d8;
+  --text-dim:#8c877a;
+  --danger:#7a2e2e;
+  --line:#2a2620;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Mono',monospace;overflow-x:hidden;}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;}
+
+.stage{width:100%;max-width:400px;position:relative;}
+.frame{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:28px;
+  padding:10px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
+}
+.screen{
+  background:#000;
+  border-radius:20px;
+  min-height:640px;
+  padding:28px 22px;
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+.notch{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:90px;height:18px;background:var(--panel);border-radius:0 0 12px 12px;
+  z-index:5;
+}
+
+.view{display:none;flex-direction:column;flex:1;animation:fadeIn .5s ease both;}
+.view.active{display:flex;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.scan{position:absolute;inset:0;pointer-events:none;opacity:.05;
+  background:repeating-linear-gradient(0deg,#fff 0px,#fff 1px,transparent 1px,transparent 3px);
+  mix-blend-mode:overlay;
+}
+
+.eyebrow{
+  font-size:11px;letter-spacing:2px;color:var(--gold-dim);text-transform:uppercase;
+  margin:0 0 6px;
+}
+.mono-line{font-size:12px;color:var(--text-dim);margin:0 0 4px;line-height:1.6;}
+.mono-line.gold{color:var(--gold);}
+
+.narrative{font-family:'Spectral',serif;font-style:italic;font-size:15px;line-height:1.7;color:var(--text);margin:0;}
+
+.btn{
+  font-family:'IBM Plex Mono',monospace;
+  background:transparent;
+  border:1px solid var(--gold-dim);
+  color:var(--gold);
+  padding:12px 16px;
+  font-size:12px;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  border-radius:2px;
+  cursor:pointer;
+  width:100%;
+  transition:border-color .2s, background .2s;
+  text-align:left;
+}
+.btn:hover{border-color:var(--gold);background:rgba(184,147,74,0.06);}
+.btn:active{transform:scale(0.99);}
+.btn-ghost{
+  border:none;color:var(--text-dim);font-size:11px;text-decoration:underline;
+  background:none;cursor:pointer;padding:6px 0;text-align:left;width:auto;
+}
+
+.spacer{flex:1;}
+.stack{display:flex;flex-direction:column;gap:10px;}
+
+/* view 0 : boot */
+#view-boot{align-items:center;justify-content:center;text-align:center;}
+.sigil{width:96px;height:96px;margin-bottom:22px;}
+.sigil line, .sigil circle{stroke:var(--gold-dim);stroke-width:1;fill:none;}
+.blink{animation:blink 1.6s steps(2) infinite;}
+@keyframes blink{50%{opacity:0.15}}
+
+/* view: contact terminal */
+.bubble{background:var(--panel-2);border-radius:6px;padding:12px 14px;margin:10px 0;}
+.bubble .who{color:var(--gold-dim);font-size:10px;letter-spacing:1px;text-transform:uppercase;margin:0 0 6px;}
+.bubble p{margin:0;font-size:13px;line-height:1.6;color:var(--text);}
+.inputbar{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:12px;margin-top:auto;}
+.cursor{width:7px;height:14px;background:var(--danger);flex-shrink:0;animation:blink 1s steps(2) infinite;}
+.inputbar span{color:var(--text-dim);font-size:11px;}
+
+/* avatars */
+.avatar-card{border:1px solid var(--line);border-radius:6px;padding:14px;cursor:pointer;transition:border-color .2s;}
+.avatar-card:hover, .avatar-card.selected{border-color:var(--gold);}
+.avatar-card .name{color:var(--gold);font-size:13px;letter-spacing:1px;margin:0 0 4px;text-transform:uppercase;}
+.avatar-card .desc{color:var(--text-dim);font-size:11px;margin:0;line-height:1.5;}
+
+/* ritual */
+#view-ritual{align-items:center;justify-content:center;text-align:center;position:relative;}
+.big-sigil{width:180px;height:180px;transition:opacity .6s, filter .6s;opacity:0.15;}
+.big-sigil.lit line, .big-sigil.lit circle{stroke:var(--gold);}
+.big-sigil.lit{opacity:1;}
+.big-sigil line, .big-sigil circle{stroke:var(--gold-dim);stroke-width:1.2;fill:none;transition:stroke .6s;}
+.light-readout{font-size:10px;color:var(--text-dim);margin-top:18px;letter-spacing:1px;}
+.exit-link{position:absolute;top:0;right:0;font-size:10px;color:var(--text-dim);text-decoration:underline;background:none;border:none;cursor:pointer;}
+
+/* revelation */
+#view-reveal{align-items:center;justify-content:center;text-align:center;}
+.progress{width:100%;height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin:18px 0;}
+.progress-fill{height:100%;background:var(--gold);width:0%;transition:width 1.2s ease;}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.dots{display:flex;gap:5px;}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--line);}
+.dot.done{background:var(--gold-dim);}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="frame">
+    <div class="screen">
+      <div class="notch"></div>
+      <div class="scan"></div>
+
+      <!-- VIEW 0 : dead drop -->
+      <div class="view active" id="view-boot">
+        <svg class="sigil" viewBox="0 0 70 70" aria-hidden="true">
+          <circle cx="35" cy="35" r="30"/>
+          <line x1="35" y1="8" x2="35" y2="62"/>
+          <line x1="12" y1="20" x2="58" y2="50"/>
+          <line x1="12" y1="50" x2="58" y2="20"/>
+        </svg>
+        <p class="mono-line gold blink" style="letter-spacing:2px;">EN ATTENTE&nbsp;&nbsp;/&nbsp;&nbsp;LIBER UMRA LEAKS</p>
+        <p class="narrative" style="margin:18px 0 26px;">« Ce terminal appartient à quelqu'un qui a disparu.<br>Trouve ce qu'ils cachent avant qu'ils ne te trouvent. »</p>
+        <button class="btn" style="width:auto;padding:12px 22px;" onclick="goTo('view-contact')">Installer le dossier</button>
+        <button class="btn-ghost" style="margin-top:14px;" onclick="alert('Liber Umra est une fiction interactive d\'horreur. Aucune organisation réelle n\'est affiliée à ce contenu. Vous pouvez quitter à tout moment.')">Qu'est-ce que c'est ?</button>
+      </div>
+
+      <!-- VIEW 1 : contact terminal -->
+      <div class="view" id="view-contact">
+        <p class="eyebrow">canal privé</p>
+        <p class="mono-line">&gt;&gt; connexion sécurisée établie</p>
+        <p class="mono-line">&gt;&gt; id de mission : agent-77 (pseudonyme)</p>
+        <div class="bubble">
+          <p class="who">le contact</p>
+          <p>Tu es entré plus tôt que prévu. Écoute-moi bien. La Loge recrute cette nuit. Si tu veux voir ce qu'il y a derrière, il faut jouer le rôle du candidat — rien de réel, juste le temps d'obtenir des preuves.</p>
+        </div>
+        <div class="spacer"></div>
+        <div class="inputbar">
+          <div class="cursor"></div>
+          <span>en attente de ta légende…</span>
+        </div>
+        <button class="btn" style="margin-top:14px;" onclick="goTo('view-avatar')">Choisir ma légende →</button>
+      </div>
+
+      <!-- VIEW 2 : avatar / couverture (fixed, non-editable) -->
+      <div class="view" id="view-avatar">
+        <p class="eyebrow">étape 3 — la couverture</p>
+        <p class="narrative" style="margin-bottom:16px;">« Pour entrer, tu dois choisir ta légende. Ce n'est pas la tienne — c'est la sienne. »</p>
+        <div class="stack" id="avatar-list">
+          <div class="avatar-card" data-name="Naël" onclick="selectAvatar(this)">
+            <p class="name">Naël — celui qui a laissé partir</p>
+            <p class="desc">A rompu ses fiançailles la veille d'un emménagement, trois ans plus tôt. N'a jamais pu le dire en face.</p>
+          </div>
+          <div class="avatar-card" data-name="Solène" onclick="selectAvatar(this)">
+            <p class="name">Solène — celle qui a coupé les ponts</p>
+            <p class="desc">A quitté sa ville natale sans prévenir, après une dispute sur un héritage. Change de numéro tous les deux ans.</p>
+          </div>
+          <div class="avatar-card" data-name="Yanis" onclick="selectAvatar(this)">
+            <p class="name">Yanis — celui qui doit à tout le monde</p>
+            <p class="desc">A repris le garage de son père, criblé de dettes cachées. Sa sœur croit l'affaire florissante.</p>
+          </div>
+          <div class="avatar-card" data-name="Maïa" onclick="selectAvatar(this)">
+            <p class="name">Maïa — celle qui observe de loin</p>
+            <p class="desc">Aucune dette à régler. Une simple curiosité journalistique. La posture d'enquête pure.</p>
+          </div>
+        </div>
+        <p class="mono-line" style="margin-top:14px;font-size:10px;">Ces quatre légendes sont fixes — aucun champ ne te demandera de décrire ta propre histoire.</p>
+        <button class="btn" id="avatar-confirm" style="margin-top:12px;opacity:0.35;pointer-events:none;" onclick="goTo('view-ritual')">Continuer</button>
+      </div>
+
+      <!-- VIEW 3 : ritual (light-reactive sigil) -->
+      <div class="view" id="view-ritual">
+        <button class="exit-link" onclick="goTo('view-boot')">quitter la mission</button>
+        <svg class="big-sigil" id="bigSigil" viewBox="0 0 80 80" aria-hidden="true">
+          <circle cx="40" cy="40" r="34"/>
+          <circle cx="40" cy="40" r="22"/>
+          <circle cx="40" cy="40" r="3" fill="currentColor" style="fill:var(--gold-dim)"/>
+        </svg>
+        <p class="mono-line gold" style="margin-top:18px;">alignement en cours…</p>
+        <p class="light-readout" id="lightReadout">capteur de luminosité inactif</p>
+        <div class="stack" style="margin-top:22px;width:100%;">
+          <button class="btn" onclick="requestLight()">Activer le capteur (facultatif)</button>
+          <button class="btn" onclick="simulateDark()">Simuler l'obscurité →</button>
+        </div>
+      </div>
+
+      <!-- VIEW 4 : revelation -->
+      <div class="view" id="view-reveal">
+        <p class="mono-line gold" style="letter-spacing:2px;">system_log</p>
+        <p class="narrative" style="margin:14px 0;">Fragment de dossier récupéré.</p>
+        <p style="font-family:'IBM Plex Mono';font-size:28px;color:var(--gold);margin:0;">1 / 12</p>
+        <div class="progress"><div class="progress-fill" id="progFill"></div></div>
+        <p class="mono-line" style="margin-top:10px;">Reviens quand tu veux — il y aura toujours plus à découvrir.</p>
+        <button class="btn" style="margin-top:20px;" onclick="goTo('view-boot')">Recommencer la démo</button>
+      </div>
+
+    </div>
+  </div>
+  <p style="text-align:center;color:var(--text-dim);font-size:11px;font-family:'IBM Plex Mono';margin-top:16px;">
+    Prototype de démonstration — fiction interactive, opt-in à chaque étape.
+  </p>
+</div>
+
+<script>
+function goTo(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='view-reveal'){ setTimeout(()=>{document.getElementById('progFill').style.width='8%';},150); }
+}
+
+function selectAvatar(el){
+  document.querySelectorAll('.avatar-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  const btn=document.getElementById('avatar-confirm');
+  btn.style.opacity='1';
+  btn.style.pointerEvents='auto';
+}
+
+function lightUp(litLevel){
+  const s=document.getElementById('bigSigil');
+  const r=document.getElementById('lightReadout');
+  if(litLevel){
+    s.classList.add('lit');
+    r.textContent='pièce sombre détectée — le sceau réagit';
+    setTimeout(()=>goTo('view-reveal'),1400);
+  } else {
+    s.classList.remove('lit');
+    r.textContent='luminosité ambiante trop forte';
+  }
+}
+
+function simulateDark(){ lightUp(true); }
+
+function requestLight(){
+  const r=document.getElementById('lightReadout');
+  if('AmbientLightSensor' in window){
+    try{
+      const sensor=new AmbientLightSensor();
+      sensor.onreading=()=>{ lightUp(sensor.illuminance<5); };
+      sensor.onerror=()=>{ r.textContent='capteur indisponible — utilise "simuler l\'obscurité"'; };
+      sensor.start();
+    }catch(e){ r.textContent='capteur indisponible — utilise "simuler l\'obscurité"'; }
+  } else {
+    r.textContent='capteur non supporté par ce navigateur — utilise "simuler l\'obscurité"';
+  }
+}
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
